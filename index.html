@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coin Store</title>
+    <style>
+        :root {
+            --primary-color: #ffd700;
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Giriş Ekranı */
+        #login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .login-box {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: none;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        button:hover { opacity: 0.8; }
+
+        /* Ana Uygulama */
+        header {
+            background-color: #111;
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .coin-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-btn {
+            background: #28a745;
+            color: white;
+            border-radius: 5px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .main-container {
+            display: flex;
+            padding: 20px;
+        }
+
+        .sidebar {
+            width: 200px;
+            border-right: 1px solid #444;
+            height: calc(100vh - 100px);
+        }
+
+        .sidebar ul { list-style: none; padding: 0; margin: 0; }
+        .sidebar li {
+            padding: 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #333;
+        }
+
+        .sidebar li:hover { background: #333; }
+        .active-tab { border-left: 4px solid var(--primary-color); background: #333; }
+
+        .content { flex-grow: 1; padding: 20px; }
+
+        /* Kartlar */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: 0.3s;
+            position: relative;
+            border: 1px solid #444;
+        }
+
+        .card img { width: 100%; height: 180px; object-fit: cover; }
+        .card-info { padding: 15px; }
+        .price-tag { color: var(--primary-color); font-size: 1.2rem; font-weight: bold; }
+        .discount { text-decoration: line-through; color: #888; font-size: 0.9rem; margin-right: 5px; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 70px; left: 0; width: 100%; height: calc(100% - 70px);
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: #fff;
+            color: #000;
+            padding: 30px;
+            border-radius: 10px;
+            width: 400px;
+            text-align: center;
+        }
+
+        /* Admin Paneli */
+        #admin-section {
+            background: #1a0000;
+            border: 2px solid #ff4444;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+
+        .admin-grid {
+            display: grid; 
+            grid-template-columns: 1fr 1fr 1fr; 
+            gap: 20px;
+        }
+
+        .admin-msg-card {
+            background: #333;
+            color: #fff;
+            padding: 10px;
+            margin: 10px 0;
+            border-left: 5px solid var(--primary-color);
+            font-size: 0.9rem;
+        }
+
+
+        .notif-badge {
+            margin-left: 8px;
+            background: #ff3b30;
+            color: #fff;
+            border-radius: 999px;
+            padding: 2px 7px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .notification-panel {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: min(360px, calc(100vw - 40px));
+            max-height: 70vh;
+            overflow-y: auto;
+            background: #151515;
+            border: 1px solid #444;
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+            z-index: 1300;
+            padding: 12px;
+        }
+
+        .notification-panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .notification-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .notification-item {
+            background: #232323;
+            border: 1px solid #3b3b3b;
+            border-left: 5px solid var(--primary-color);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .notification-item.unread {
+            border-left-color: #ff3b30;
+        }
+
+        .notification-x {
+            color: #ff3b30;
+            font-weight: 900;
+            margin-right: 6px;
+        }
+
+        .code-input-admin {
+            width: 120px;
+            padding: 5px;
+            color: #000;
+            margin-top: 5px;
+        }
+    </style>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+    <!-- GİRİŞ EKRANI -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>Coin Store</h1>
+            <input type="text" id="username" placeholder="Kullanıcı Adı">
+            <input type="password" id="password" placeholder="Şifre">
+            <button id="login-btn">Giriş Yap</button>
+        </div>
+    </div>
+
+    <!-- ANA UYGULAMA -->
+    <div id="main-app" class="hidden">
+        <header>
+            <h1>Coin Store</h1>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div class="header-btn" id="notif-btn">✉️ Bildirimler <span id="notif-badge" class="notif-badge hidden">X</span></div>
+                <div class="coin-display">
+                    <span id="balance-text">Coin: 0</span>
+                    <div class="header-btn" id="tl-buy-btn">+ TL ile Coin Al</div>
+                </div>
+            </div>
+        </header>
+        <div id="notification-panel" class="notification-panel hidden">
+            <div class="notification-panel-head">
+                <strong>Bildirimler</strong>
+                <button id="close-notif-btn" style="background:#444; color:#fff; padding:6px 10px;">Kapat</button>
+            </div>
+            <div id="notification-list" class="notification-list"></div>
+        </div>
+
+        <div class="main-container">
+            <div class="sidebar">
+                <ul>
+                    <li id="tab-packages" class="active-tab" onclick="switchTab('packages')">Paketler</li>
+                    <li id="tab-offers" onclick="switchTab('offers')">Teklifler</li>
+                    <li id="tab-tl_packages" onclick="switchTab('tl_packages')">TL Paketleri</li>
+                </ul>
+            </div>
+
+            <div class="content">
+                <div id="user-view">
+                    <h2 id="view-title">Paketler</h2>
+                    <div class="items-grid" id="items-grid"></div>
+                </div>
+
+                <!-- ADMİN PANELİ -->
+                <div id="admin-section" class="hidden">
+                    <h2 style="color: #ff4444;">Admin Kontrol Paneli</h2>
+                    <div class="admin-grid">
+                        <div>
+                            <h3>Yeni Ekle</h3>
+                            <input type="text" id="adm-name" placeholder="Ürün İsmi">
+                            <textarea id="adm-desc" placeholder="Açıklama"></textarea>
+                            <input type="number" id="adm-price" placeholder="Normal Fiyat">
+                            <input type="number" id="adm-discount" placeholder="İndirimli Fiyat (Boş bırakılabilir)">
+                            <select id="adm-type">
+                                <option value="packages">Oyun Paketi (Coin ile)</option>
+                                <option value="offers">Özel Teklif (Coin ile)</option>
+                                <option value="tl_packages" style="color:red; font-weight:bold;">TL ile Coin Paketi (Gerçek Para)</option>
+                            </select>
+                            <label style="color:white; font-size:12px;">Görsel:</label>
+                            <input type="file" id="adm-img" accept="image/*" style="background:#333; color:white;">
+                            <button id="adm-save-btn">Sisteme Ekle</button>
+                        </div>
+                        <div>
+                            <h3>Gelen Siparişler & Kod Onayı</h3>
+                            <div id="admin-messages" style="max-height: 400px; overflow-y: auto;"></div>
+                        </div>
+                        <div>
+                            <h3>Tüm Kullanıcılar</h3>
+                            <div id="admin-users-list" style="max-height: 400px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SATIN ALMA MODAL (İÇ İÇE 2 ADIMLI) -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+        
+        <!-- ADIM 1: GMAİL İSTEME -->
+        <div class="modal" id="modal-step-1">
+            <h3 id="modal-item-name">Ürün Adı</h3>
+            <p id="modal-desc">İşlemi başlatmak için Gmail adresinizi girin:</p>
+            <input type="email" id="user-gmail" placeholder="ornek@gmail.com" style="border: 1px solid #ccc;">
+            <div style="margin: 10px 0; font-size: 0.8rem; text-align: left;">
+                <input type="checkbox" id="save-mail-check"> <label for="save-mail-check">Bu maili sonraki alımlar için kaydet</label>
+            </div>
+            <button id="step1-btn">Talebi İlet / Kodu İste</button>
+            <button onclick="closeModal()" style="background: #ccc; color: #000; margin-left: 5px;">Vazgeç</button>
+        </div>
+
+        <!-- ADIM 2: KOD GİRME BEKLEME EKRANI -->
+        <div class="modal hidden" id="modal-step-2">
+            <h3 style="color: var(--primary-color);">Doğrulama Gerekli</h3>
+            <p style="font-size: 14px;">Talebiniz iletildi. Lütfen işlemin onaylanmasını bekleyin. E-postanıza gelen <b>6 haneli kodu</b> buraya girin:</p>
+            <input type="text" id="verification-code" placeholder="Örn: 123456" maxlength="6" style="border: 1px solid #ccc; text-align: center; font-size: 1.5rem; letter-spacing: 5px; font-weight: bold;">
+            <p id="code-error-msg" style="color: red; font-weight: bold; font-size: 13px; margin: 10px 0;"></p>
+            <div style="margin-top: 14px; border-top: 1px solid #ddd; padding-top: 12px; text-align:left;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                    <strong style="color:#222;">Bildirimler</strong>
+                    <span style="font-size:12px; color:#666;">Kırmızı X = yeni bildirim</span>
+                </div>
+                <div id="modal-notification-list" style="max-height: 180px; overflow-y:auto; display:grid; gap:8px;"></div>
+            </div>
+            <button id="step2-btn" style="margin-top: 12px;">Kodu Doğrula ve Tamamla</button>
+            <button onclick="closeModal()" style="background: #ccc; color: #000; margin-left: 5px; margin-top: 10px;">Sayfayı Kapat</button>
+        </div>
+
+    </div>
+
+    <script>
+        const newConfig = {
+            apiKey: "AIzaSyA8RyrZnjwSnQWkIckn4yAjEy2GIfNsO_8",
+            authDomain: "coin-shop-44e39.firebaseapp.com",
+            databaseURL: "https://coin-shop-44e39-default-rtdb.firebaseio.com",
+            projectId: "coin-shop-44e39",
+            storageBucket: "coin-shop-44e39.firebasestorage.app",
+            messagingSenderId: "133359760519",
+            appId: "1:133359760519:web:33f698cd7d72bcb3ebb422"
+        };
+
+        const oldConfig = {
+            apiKey: "AIzaSyBeIGkhnS59kFgzYLWvrO1rL6oyfqqSF-U",
+            authDomain: "c-shop-3b43a.firebaseapp.com",
+            databaseURL: "https://c-shop-3b43a-default-rtdb.firebaseio.com",
+            projectId: "c-shop-3b43a",
+            storageBucket: "c-shop-3b43a.firebasestorage.app",
+            messagingSenderId: "1026954337566",
+            appId: "1:1026954337566:web:ebe164f83133f9a09f7d0f"
+        };
+
+        const appNew = firebase.initializeApp(newConfig, "newApp");
+        const appOld = firebase.initializeApp(oldConfig, "oldApp");
+        
+        const dbNew = appNew.database();
+        const dbOld = appOld.database();
+
+        let currentUser = "";
+        let currentCoins = 0;
+        let savedEmail = "";
+        let selectedItem = null;
+        let currentTab = "packages";
+        let activeOrderId = null; 
+        let adminPresenceInterval = null;
+        let notificationListener = null;
+        let coinMirrorListener = null;
+
+        function generateSixDigitCode() {
+            return String(Math.floor(100000 + Math.random() * 900000));
+        }
+
+        function nowTs() {
+            return Date.now();
+        }
+
+        async function pushNotification(user, data) {
+            const ref = await dbNew.ref(`notifications/${user}`).push();
+            await ref.set({
+                unread: true,
+                createdAt: nowTs(),
+                ...data
+            });
+        }
+
+        async function isAdminOnline() {
+            const snap = await dbNew.ref('adminPresence').once('value');
+            const data = snap.val();
+            if(!data || !data.online) return false;
+            const lastSeen = Number(data.lastSeen || 0);
+            return (nowTs() - lastSeen) < 25000;
+        }
+
+        async function setAdminPresence(online) {
+            await dbNew.ref('adminPresence').set({
+                online,
+                lastSeen: nowTs(),
+                user: currentUser || "admin"
+            });
+        }
+
+        function startAdminHeartbeat() {
+            if(adminPresenceInterval) clearInterval(adminPresenceInterval);
+            setAdminPresence(true);
+            adminPresenceInterval = setInterval(() => setAdminPresence(true), 10000);
+            window.addEventListener('beforeunload', () => {
+                dbNew.ref('adminPresence').set({ online: false, lastSeen: nowTs(), user: currentUser || "admin" });
+            });
+        }
+
+        function renderNotificationPanel(items) {
+            const list = document.getElementById('notification-list');
+            const modalList = document.getElementById('modal-notification-list');
+            const unreadCount = items.filter(n => n.unread).length;
+
+            const markup = items.length ? items.map((n) => `
+                <div class="notification-item ${n.unread ? 'unread' : ''}" data-notif-id="${n.id}">
+                    ${n.unread ? '<span class="notification-x">X</span>' : '<span style="margin-right:6px; color:#888;">•</span>'}
+                    <strong>${n.title || 'Bildirim'}</strong><br>
+                    <span style="font-size:13px; color:#ddd;">${n.body || ''}</span>
+                    ${n.code ? `<div style="margin-top:6px; font-weight:800; color:#ffd700;">Kod: ${n.code}</div>` : ''}
+                </div>
+            `).join('') : '<div style="color:#aaa; padding:8px 4px;">Henüz bildirim yok.</div>';
+
+            if(list) list.innerHTML = markup;
+            if(modalList) modalList.innerHTML = markup;
+
+            const badge = document.getElementById('notif-badge');
+            if(badge) {
+                if(unreadCount > 0) {
+                    badge.textContent = 'X';
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            [list, modalList].forEach(box => {
+                if(!box) return;
+                box.querySelectorAll('.notification-item').forEach(el => {
+                    el.onclick = async () => {
+                        const id = el.getAttribute('data-notif-id');
+                        await dbNew.ref(`notifications/${currentUser}/${id}`).update({ unread: false });
+                    };
+                });
+            });
+        }
+
+        function listenUserNotifications() {
+            if(notificationListener) dbNew.ref(`notifications/${currentUser}`).off('value', notificationListener);
+            notificationListener = (snap) => {
+                const items = [];
+                snap.forEach(child => {
+                    items.push({ id: child.key, ...child.val() });
+                });
+                items.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderNotificationPanel(items);
+            };
+            dbNew.ref(`notifications/${currentUser}`).on('value', notificationListener);
+        }
+
+        async function compressImage(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > 600) { height *= 600 / width; width = 600; }
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.6));
+                    };
+                };
+            });
+        }
+
+        async function syncCoins(amount) {
+            const safeAmount = Math.max(0, Number(amount) || 0);
+            const payload = { coin: safeAmount, updatedAtMs: nowTs() };
+            await dbNew.ref(`users/${currentUser}`).update(payload);
+            await dbOld.ref(`users/${currentUser}`).update(payload);
+            currentCoins = safeAmount;
+            document.getElementById('balance-text').innerText = `Coin: ${currentCoins}`;
+        }
+
+        function listenCoinMirrorFromOld() {
+            if(coinMirrorListener) dbOld.ref(`users/${currentUser}`).off('value', coinMirrorListener);
+            coinMirrorListener = (snap) => {
+                if(!snap.exists()) return;
+                const sourceCoin = Math.max(0, Number(snap.val().coin) || 0);
+                if(sourceCoin === currentCoins) return;
+                syncCoins(sourceCoin).catch(() => {});
+            };
+            dbOld.ref(`users/${currentUser}`).on('value', coinMirrorListener);
+        }
+
+        document.getElementById('login-btn').onclick = async () => {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value;
+
+            if(!user) return alert("Lütfen kullanıcı adı girin!");
+            currentUser = user;
+
+            if(user === "Alper" && pass === "Alper9119") {
+                document.getElementById('admin-section').classList.remove('hidden');
+                listenAdminData();
+                startAdminHeartbeat();
+            }
+
+            listenUserNotifications();
+
+            const snapOld = await dbOld.ref(`users/${user}`).once('value');
+            const snapNew = await dbNew.ref(`users/${user}`).once('value');
+
+            let oldCoin = snapOld.exists() ? Number(snapOld.val().coin) || 0 : 0;
+            let newCoin = snapNew.exists() ? Number(snapNew.val().coin) || 0 : 0;
+
+            const oldStamp = snapOld.exists() ? Number(snapOld.val().updatedAtMs || 0) : 0;
+            const newStamp = snapNew.exists() ? Number(snapNew.val().updatedAtMs || 0) : 0;
+
+            // En güncel kayıt hangisiyse onu al.
+            let finalCoin = oldStamp > newStamp ? oldCoin : (newStamp > oldStamp ? newCoin : (snapOld.exists() ? oldCoin : newCoin));
+            
+            if(snapNew.exists()) savedEmail = snapNew.val().savedEmail || "";
+
+            await syncCoins(finalCoin);
+            listenCoinMirrorFromOld();
+            
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            loadItems();
+        };
+
+        document.getElementById('notif-btn').onclick = () => {
+            document.getElementById('notification-panel').classList.toggle('hidden');
+        };
+        document.getElementById('close-notif-btn').onclick = () => {
+            document.getElementById('notification-panel').classList.add('hidden');
+        };
+
+        window.switchTab = (tab) => {
+            currentTab = tab;
+            document.querySelectorAll('.sidebar li').forEach(el => el.classList.remove('active-tab'));
+            document.getElementById(`tab-${tab}`).classList.add('active-tab');
+
+            if(tab === 'packages') document.getElementById('view-title').innerText = "Paketler";
+            else if(tab === 'offers') document.getElementById('view-title').innerText = "Teklifler";
+            else if(tab === 'tl_packages') document.getElementById('view-title').innerText = "TL ile Coin Al";
+            
+            loadItems();
+        }
+
+        function loadItems() {
+            dbNew.ref('items').on('value', (snap) => {
+                const grid = document.getElementById('items-grid');
+                grid.innerHTML = "";
+                let hasItems = false;
+
+                snap.forEach(child => {
+                    const item = child.val();
+                    if(item.tab !== currentTab) return;
+                    hasItems = true;
+
+                    const price = item.discount ? item.discount : item.price;
+                    const isTL = item.tab === 'tl_packages';
+                    const currencyLabel = isTL ? "TL" : "Coin";
+
+                    const card = document.createElement('div');
+                    card.className = "card";
+                    card.innerHTML = `
+                        <img src="${item.img || 'https://via.placeholder.com/200'}">
+                        <div class="card-info">
+                            <h4>${item.name}</h4>
+                            <p>${item.desc}</p>
+                            <p class="price-tag">
+                                ${item.discount ? `<span class="discount">${item.price}</span>` : ''}
+                                ${price} ${currencyLabel}
+                            </p>
+                            <button onclick="openModal('${child.key}', ${price}, '${item.name}', ${isTL})">Talep Et</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+                if(!hasItems && currentTab === 'tl_packages') {
+                    grid.innerHTML = "<p>Şu an satılık coin teklifi yok.</p>";
+                }
+            });
+        }
+
+        window.openModal = (id, price, name, isTL) => {
+            if(!isTL && currentCoins < price) return alert("Yetersiz Coin!");
+
+            selectedItem = { id, price, name, isTL };
+            document.getElementById('modal-item-name').innerText = name;
+            document.getElementById('user-gmail').value = savedEmail;
+            
+            document.getElementById('verification-code').value = "";
+            document.getElementById('code-error-msg').innerText = "";
+            document.getElementById('modal-step-1').classList.remove('hidden');
+            document.getElementById('modal-step-2').classList.add('hidden');
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        };
+
+        window.closeModal = () => {
+            document.getElementById('modal-overlay').classList.add('hidden');
+            activeOrderId = null;
+        };
+
+        document.getElementById('step1-btn').onclick = async () => {
+            const gmail = document.getElementById('user-gmail').value.trim();
+            if(!gmail.includes('@')) return alert("Geçerli bir Gmail adresi girin!");
+
+            if(document.getElementById('save-mail-check').checked) {
+                await dbNew.ref(`users/${currentUser}`).update({ savedEmail: gmail });
+                savedEmail = gmail;
+            }
+
+            const orderRef = dbNew.ref('orders').push();
+            activeOrderId = orderRef.key;
+            const adminOnline = await isAdminOnline();
+            const botCode = generateSixDigitCode();
+            const createdData = {
+                user: currentUser,
+                item: selectedItem.name,
+                priceValue: selectedItem.price,
+                pricePaid: selectedItem.price + (selectedItem.isTL ? " TL" : " Coin"),
+                isTL: selectedItem.isTL,
+                gmail: gmail,
+                date: new Date().toLocaleString(),
+                type: selectedItem.isTL ? "TL ile Alım Talebi" : "Oyun İçi Harcama",
+                approved: false,
+                assignedCode: "",
+                completed: false,
+                approvedBy: "admin"
+            };
+
+            if(!adminOnline) {
+                createdData.approved = true;
+                createdData.assignedCode = botCode;
+                createdData.approvedBy = "bot";
+            }
+
+            await orderRef.set(createdData);
+
+            await pushNotification(currentUser, {
+                orderId: activeOrderId,
+                title: adminOnline ? "Yeni talep alındı" : "Bot kodu hazır",
+                body: adminOnline
+                    ? `${selectedItem.name} için onay bekleniyor.`
+                    : `${selectedItem.name} için tek kullanımlık kod oluşturuldu.`,
+                code: adminOnline ? "" : botCode,
+                type: adminOnline ? "pending" : "bot-code"
+            });
+
+            document.getElementById('modal-step-1').classList.add('hidden');
+            document.getElementById('modal-step-2').classList.remove('hidden');
+            document.getElementById('notification-panel').classList.remove('hidden');
+        };
+
+        document.getElementById('step2-btn').onclick = async () => {
+            const codeInput = document.getElementById('verification-code').value.trim();
+            const msgBox = document.getElementById('code-error-msg');
+
+            if(codeInput.length !== 6) {
+                msgBox.style.color = "red";
+                msgBox.innerText = "Lütfen 6 haneli kodu eksiksiz girin.";
+                return;
+            }
+
+            const snap = await dbNew.ref('orders/' + activeOrderId).once('value');
+            if(!snap.exists()) return;
+
+            const orderData = snap.val();
+
+            if(!orderData.approved || orderData.assignedCode !== codeInput) {
+                msgBox.style.color = "red";
+                msgBox.innerText = "Hatalı kod veya işlem henüz onaylanmadı. Lütfen e-postanızı kontrol edin.";
+                return;
+            }
+
+            if(!orderData.isTL) {
+                const newTotal = currentCoins - orderData.priceValue;
+                await syncCoins(newTotal);
+            }
+
+            await dbNew.ref('orders/' + activeOrderId).update({ 
+                completed: true, 
+                approved: false, 
+                assignedCode: "KULLANILDI"
+            });
+
+            msgBox.style.color = "green";
+            msgBox.innerText = "Doğrulama başarılı! İşleminiz tamamlandı.";
+            
+            setTimeout(closeModal, 2000);
+        };
+
+        document.getElementById('tl-buy-btn').onclick = async () => {
+            const snap = await dbNew.ref('items').orderByChild('tab').equalTo('tl_packages').once('value');
+            if(!snap.exists() || Object.keys(snap.val()).length === 0) {
+                alert("Şu an satılık coin teklifi yok.");
+            } else {
+                switchTab('tl_packages');
+            }
+        };
+
+        document.getElementById('adm-save-btn').onclick = async () => {
+            const name = document.getElementById('adm-name').value;
+            const desc = document.getElementById('adm-desc').value;
+            const price = document.getElementById('adm-price').value;
+            const discount = document.getElementById('adm-discount').value;
+            const tab = document.getElementById('adm-type').value;
+            const file = document.getElementById('adm-img').files[0];
+
+            if(!name || !price) return alert("Lütfen isim ve fiyat girin!");
+
+            let imgBase64 = "";
+            if(file) imgBase64 = await compressImage(file);
+
+            await dbNew.ref('items').push({
+                name, desc, price: parseInt(price), discount: discount ? parseInt(discount) : null, tab, img: imgBase64
+            });
+
+            alert("Sisteme Eklendi!");
+            document.getElementById('adm-name').value = "";
+            document.getElementById('adm-desc').value = "";
+            document.getElementById('adm-price').value = "";
+            document.getElementById('adm-discount').value = "";
+            document.getElementById('adm-img').value = "";
+        };
+
+        window.approveOrderWithCode = async (orderId, targetUser, targetItem) => {
+            const codeInput = document.getElementById(`admin-code-${orderId}`).value.trim();
+            
+            if(codeInput.length !== 6) return alert("Kod tam 6 haneli olmalıdır!");
+
+            await dbNew.ref('orders/' + orderId).update({
+                approved: true,
+                assignedCode: codeInput
+            });
+
+            alert(`İşlem Onaylandı! ${targetUser} adlı kullanıcıya mail üzerinden ${codeInput} kodunu gönderebilirsiniz.`);
+        };
+
+        // --- ADMİN: KULLANICIYA COİN EKLEME / ÇIKARMA ---
+        window.adminUpdateCoin = async (targetUser, currentBalance, operation) => {
+            const inputVal = document.getElementById(`coin-input-${targetUser}`).value;
+            const amount = Number(inputVal);
+
+            if(!inputVal || amount <= 0) return alert("Lütfen geçerli bir miktar girin!");
+
+            let newBalance = currentBalance;
+            if(operation === 'add') newBalance += amount;
+            if(operation === 'sub') newBalance -= amount;
+
+            if(newBalance < 0) newBalance = 0; // Bakiye eksiye düşmesin
+
+            // Hem eski hem yeni veritabanını güncelle
+            const payload = { coin: newBalance, updatedAtMs: nowTs() };
+            await dbNew.ref(`users/${targetUser}`).update(payload);
+            await dbOld.ref(`users/${targetUser}`).update(payload);
+
+            // Eğer işlem yapılan kullanıcı adminin kendisiyse, ekrandaki bakiyeyi de güncelle
+            if(targetUser === currentUser) {
+                currentCoins = newBalance;
+                document.getElementById('balance-text').innerText = `Coin: ${currentCoins}`;
+            }
+
+            document.getElementById(`coin-input-${targetUser}`).value = ""; // Inputu temizle
+        };
+
+        function listenAdminData() {
+            dbNew.ref('orders').on('value', (snap) => {
+                const box = document.getElementById('admin-messages');
+                box.innerHTML = "";
+                snap.forEach(child => {
+                    const order = child.val();
+                    const color = order.type.includes("TL") ? "#ff4444" : "#ffd700";
+                    
+                    let html = `
+                        <div class="admin-msg-card" style="border-left-color: ${color};">
+                            <b>${order.user}</b> -> ${order.item} (${order.pricePaid})<br>
+                            <small>Tür: ${order.type}</small><br>
+                            <small>İletişim: ${order.gmail}</small><br>
+                            <small style="color:#aaa;">${order.date}</small>
+                    `;
+
+                    if(order.completed) {
+                        html += `<div style="color: #4CAF50; margin-top: 5px; font-weight: bold;">✅ Kullanıcı Kodu Doğruladı ve İşlem Bitti</div>`;
+                    } 
+                    else if(!order.approved) {
+                        html += `
+                            <div style="margin-top: 10px;">
+                                <input type="text" id="admin-code-${child.key}" class="code-input-admin" placeholder="6 Haneli Kod" maxlength="6">
+                                <button onclick="approveOrderWithCode('${child.key}', '${order.user}', '${order.item}')" style="padding: 5px; font-size: 12px; margin-left: 5px; background: #28a745; color: white; border:none; cursor:pointer; border-radius:3px;">Kodu Ata & Onayla</button>
+                            </div>
+                        `;
+                    } 
+                    else if(order.approvedBy === 'bot') {
+                        html += `<div style="color: #ff9900; margin-top: 5px; font-weight: bold;">🤖 Bot kodu oluşturdu (Tek kullanımlık: ${order.assignedCode})</div>`;
+                    }
+                    else {
+                        html += `<div style="color: #ffd700; margin-top: 5px; font-weight: bold;">⏳ Kullanıcıdan Doğrulama Bekleniyor (Kod: ${order.assignedCode})</div>`;
+                    }
+
+                    html += `</div>`;
+                    box.innerHTML = html + box.innerHTML; 
+                });
+            });
+
+            dbNew.ref('users').on('value', (snap) => {
+                const box = document.getElementById('admin-users-list');
+                box.innerHTML = "";
+                snap.forEach(child => {
+                    const u = child.val();
+                    const userBalance = Number(u.coin) || 0;
+                    box.innerHTML += `
+                        <div class="admin-msg-card" style="border-left-color: #28a745;">
+                            <b>👤 ${child.key}</b><br>
+                            Bakiye: <b>${userBalance} Coin</b><br>
+                            Kayıtlı Mail: ${u.savedEmail || '<span style="color:#888;">Yok</span>'}
+                            
+                            <!-- ADMİN COİN YÖNETİM ALANI -->
+                            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #555;">
+                                <input type="number" id="coin-input-${child.key}" placeholder="Miktar" style="width: 80px; padding: 5px; color: black; border-radius: 3px; border:none;">
+                                <button onclick="adminUpdateCoin('${child.key}', ${userBalance}, 'add')" style="padding: 5px 10px; font-size: 12px; background: #28a745; color: white; border:none; cursor:pointer; border-radius:3px; margin-left:5px;">Ekle</button>
+                                <button onclick="adminUpdateCoin('${child.key}', ${userBalance}, 'sub')" style="padding: 5px 10px; font-size: 12px; background: #dc3545; color: white; border:none; cursor:pointer; border-radius:3px; margin-left:5px;">Azalt</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+    </script>
+</body>
+</html>
